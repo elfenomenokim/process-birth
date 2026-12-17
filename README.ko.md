@@ -16,6 +16,13 @@
 
 </div>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/elfenomenokim/process-birth/main/docs/demo/dark.gif">
+    <img src="https://raw.githubusercontent.com/elfenomenokim/process-birth/main/docs/demo/light.gif" width="820" alt="저장한 프로세스는 잠시 뒤에도 일치하고, 나중에 시작한 프로세스와 종료된 프로세스, 실패한 관측 둘은 일치하지 않습니다">
+  </picture>
+</p>
+
 `ps` 한 줄을 해석하는 비용은 최소 3.5µs, 중앙값 3.9µs입니다. 프로세스 1077개의 스냅샷 한 번은 51ms였습니다. 두 값은 `docs/bench/identity.json`에 저장되어 있습니다.
 
 PID는 신원이 아닙니다. 운영체제가 그 번호를 다시 쓰기 때문에, 저장해 둔 `1234`가 오늘은 편집기였다가 내일은 빌드 작업자가 될 수 있습니다. 이 모듈은 프로세스를 정수 하나로 줄입니다. 그 프로세스가 시작한 UTC 기준 초입니다. 같은 프로세스를 두 번 관측하면 두 값이 같고, PID는 같지만 시작 시각이 다르면 다릅니다.

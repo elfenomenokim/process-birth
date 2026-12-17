@@ -16,6 +16,13 @@ A Python module that turns a process start time into one UTC second value, so a 
 
 </div>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/elfenomenokim/process-birth/main/docs/demo/dark.gif">
+    <img src="https://raw.githubusercontent.com/elfenomenokim/process-birth/main/docs/demo/light.gif" width="820" alt="A saved process still matches a moment later; a process born after it, an exited one and two failed reads do not">
+  </picture>
+</p>
+
 Parsing one `ps` line costs 3.5 µs minimum and 3.9 µs median; one `ps -axo` snapshot of 1077 processes took 51 ms. Both values are saved in `docs/bench/identity.json`.
 
 A PID is not an identity. The operating system reuses it, so a saved `1234` can point at your editor today and a build worker tomorrow. This module reduces a process to one integer: the Unix second at which it started, normalised to UTC. Two observations of the same process compare equal; two observations with the same PID but different start times do not.
