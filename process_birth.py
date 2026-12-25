@@ -184,11 +184,18 @@ def _windows_birth(pid):
     kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
     kernel32.GetProcessTimes.argtypes = (wintypes.HANDLE,) + (ctypes.POINTER(wintypes.FILETIME),) * 4
     kernel32.GetProcessTimes.restype = wintypes.BOOL
+    kernel32.GetExitCodeProcess.argtypes = (wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD))
+    kernel32.GetExitCodeProcess.restype = wintypes.BOOL
     kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
     handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
     if not handle:
         return None
     try:
+        # An exited process stays openable while any handle to it is held (a
+        # parent's Popen is enough), so ask whether it is still running.
+        code = wintypes.DWORD()
+        if not kernel32.GetExitCodeProcess(handle, ctypes.byref(code)) or code.value != 259:  # STILL_ACTIVE
+            return None
         times = [wintypes.FILETIME() for _ in range(4)]
         if not kernel32.GetProcessTimes(handle, *(ctypes.byref(item) for item in times)):
             return None
@@ -291,25 +298,40 @@ def _proc_snapshot():
     return rows
 
 
+_USAGE = 'usage: process_birth.py snapshot|read PID|epoch TEXT [local|UTC]|same A B|target-text TEXT'
+_ARGUMENTS = {'snapshot': (0, 0), 'read': (1, 1), 'epoch': (1, 2), 'same': (2, 2), 'target-text': (1, 1)}
+
+
+def _main(argv):
+    import sys
+    command, args = (argv[0], argv[1:]) if argv else ('', [])
+    low, high = _ARGUMENTS.get(command, (1, 0))  # an unknown command matches no count
+    if not low <= len(args) <= high or (command == 'epoch' and args[1:] not in ([], ['local'], ['UTC'])):
+        print(_USAGE, file=sys.stderr)
+        return 2
+    if command == 'snapshot':
+        try:
+            rows = snapshot()
+        except OSError as error:
+            print(error, file=sys.stderr)
+            return 1
+        for pid, (birth, parent) in rows.items():
+            print(pid, birth, parent)
+        return 0
+    if command == 'same':
+        return 0 if same(args[0], args[1]) else 1
+    if command == 'target-text':
+        value = target_text(args[0]) or None
+    elif command == 'read':
+        value = read(args[0])
+    else:
+        value = epoch(args[0], legacy_zone=args[1] if len(args) > 1 else 'local')
+    if value is None:
+        return 1
+    print(value)
+    return 0
+
+
 if __name__ == '__main__':
     import sys
-    if len(sys.argv) < 2:
-        raise SystemExit('usage: process_birth.py snapshot|read PID|epoch TEXT [local|UTC]|'\
-                         'same A B|target-text TEXT')
-    if sys.argv[1] == 'snapshot':
-        for pid, (birth, parent) in snapshot().items():
-            print(pid, birth, parent)
-        sys.exit(0)
-    if sys.argv[1] == 'target-text':
-        value = target_text(sys.argv[2])
-        if not value:
-            sys.exit(1)
-        print(value)
-        sys.exit(0)
-    if sys.argv[1] == 'same':
-        sys.exit(0 if same(sys.argv[2], sys.argv[3]) else 1)
-    value = read(sys.argv[2]) if sys.argv[1] == 'read' else epoch(
-        sys.argv[2], legacy_zone=sys.argv[3] if len(sys.argv) > 3 else 'local')
-    if value is None:
-        sys.exit(1)
-    print(value)
+    sys.exit(_main(sys.argv[1:]))

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "process-birth"
-version = "0.2.0"
-description = "A Python module that turns a process start time into one UTC second value, so a reused PID is never mistaken for the same process."
+version = "0.2.1"
+description = "Python module to detect PID reuse: read a process start time as one UTC second, save it, and compare before you signal or kill. macOS, Linux, Windows."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"

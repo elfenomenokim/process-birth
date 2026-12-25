@@ -1,6 +1,6 @@
 {
   "name": "process-birth",
-  "sentence": "A Python module that turns a process start time into one UTC second value, so a reused PID is never mistaken for the same process.",
+  "sentence": "Is that PID still the process you saved? Check before you kill it.",
   "tag": "PYTHON",
   "terminal": [
     "$ python3 docs/demo/identity.py",
@@ -10,7 +10,7 @@
     "exited    same process: False"
   ],
   "flow": [
-    "Read the start time from ps",
+    "Read the process start time",
     "One UTC second per process",
     "Compare before you signal"
   ]

@@ -4,7 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.1] - 2026-12-26
+
+### Fixed
+
+- A mistyped or incomplete command (`reed 123`, `read`) now prints the usage and exits 2. Before, an unknown
+  command printed its argument as if it were a start time, and a missing argument raised a traceback.
+- Windows: `read()` returns `None` for an exited process even while a handle to it is open, such as a parent's
+  `Popen`. Before, it still returned the start time.
+
+### Changed
+
+- README rewritten in English and Korean; functions, input formats, limits and measurements moved to
+  `docs/reference.md` and `docs/ko/reference.md`.
+- `AGENTS.md` no longer says to copy this file over the host copy, which has its own functions now.
 
 ## [0.2.0] - 2026-11-20
 

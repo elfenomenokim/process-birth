@@ -2,13 +2,13 @@
 
 ## Set up for a user
 
-Goal: the user's Python project can `import process_birth` and compare a saved process start time with a live process. This is a single-file library; "working" means the check below runs with the project's own interpreter. macOS and Linux (it calls `ps`).
+Goal: the user's Python project can `import process_birth` and compare a saved process start time with a live process. This is a single-file library; "working" means the check below runs with the project's own interpreter. macOS, Linux (they call `ps`) and Windows.
 
 1. Check what is present.
    - Find the project (the folder with `pyproject.toml` or `requirements.txt`); if the user did not say which, ask: "어느 프로젝트에 넣을까요? 폴더 위치를 알려주세요." Do not install into the system Python.
    - `uv --version` prints a version. If not: `curl -LsSf https://astral.sh/uv/install.sh | sh`, then `export PATH="$HOME/.local/bin:$PATH"`.
    - The project's interpreter is Python 3.9 or newer; no venv yet: `uv venv` in the project folder.
-   - `ps -axo pid=,lstart= | head -1` prints a row.
+   - On macOS and Linux, `ps -axo pid=,lstart= | head -1` prints a row.
 2. Install into the project: `uv add process-birth` (uv-managed project), or `uv pip install process-birth` (plain venv). No dependencies. A remote bundle that must stay one file can instead copy `process_birth.py` from the repository.
 3. Nothing here needs the person.
 4. Prove it, with the project's interpreter:
@@ -20,7 +20,7 @@ Goal: the user's Python project can `import process_birth` and compare a saved p
    - `externally-managed-environment` from pip: you used the system Python; use the project's venv.
    - `ModuleNotFoundError: process_birth`: the check ran with a different interpreter than the install.
    - `read(1)` is `None` (second value `False`): `ps` is missing or blocked (a minimal container without procps, or a sandbox); install `procps` or report the `ps` error.
-   - Windows: not supported.
+   - Windows: `read(1)` is `None` because no process has that number; check `p.read(os.getpid())` instead. `snapshot()` is not available there.
 
 ## Layout
 
@@ -40,7 +40,8 @@ python3 process_birth.py read $$
 python3 docs/bench/identity.py
 ```
 
-There is no test runner. Use literal `ps` lines captured under `LC_ALL=C TZ=UTC` as fixtures.
+Tests: `python3 -m pip install . pytest && python3 -m pytest -q tests` (CI runs them on Linux, macOS and Windows).
+Use literal `ps` lines captured under `LC_ALL=C TZ=UTC` as fixtures.
 
 ## Changes
 
@@ -56,16 +57,10 @@ There is no test runner. Use literal `ps` lines captured under `LC_ALL=C TZ=UTC`
 - Keep README.md, README.ko.md, the `pyproject.toml` description and `public.json` aligned.
 - A local commit is not publication. Version bumps and PyPI uploads need the maintainer's instruction.
 
-## The vendored copy in the host tree
+## The copy in the source monorepo
 
-`docs/products/feno-remote/host/process_birth.py` is a byte-identical copy of `process_birth.py` here. It
-cannot be a symlink or an import: the release bundler reads each host module as a Git blob
-(`git show <rev>:<path>`) and execs it inside the remote bundle, and `git show` returns the link text for a
-symlink. When you change this file, copy it over the host copy in the same commit:
-
-```sh
-cp process_birth.py ../host/process_birth.py
-```
+`../host/process_birth.py` there started as a copy of this file and now has functions of its own. **Do not copy
+this file over it**: that would delete them. Port a change to the shared functions by hand.
 
 ## Hard don'ts
 

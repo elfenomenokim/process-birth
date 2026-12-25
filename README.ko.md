@@ -1,182 +1,120 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/elfenomenokim/process-birth/main/docs/logo.svg" width="96" height="96" alt="process-birth: 같은 프로세스의 두 관측이 하나의 시각으로 모인다">
+<img src="https://raw.githubusercontent.com/elfenomenokim/process-birth/main/docs/logo.svg" width="96" height="96" alt="process-birth logo">
 
 # process-birth
 
-프로세스 시작 시각을 UTC 초 하나로 바꿔, 재사용된 PID를 같은 프로세스로 착각하지 않게 하는 파이썬 모듈.
+**저장해 둔 PID가 아직 그 프로세스인지 확인합니다.**
 
-[English](README.md) · Python 3.9+
+[English](https://github.com/elfenomenokim/process-birth/blob/main/README.md) · [설치](#설치) · [처음 쓰기](#처음-쓰기) · [참고 문서](https://github.com/elfenomenokim/process-birth/blob/main/docs/ko/reference.md)
 
-[![pypi](https://img.shields.io/pypi/v/process-birth?label=pypi)](https://pypi.org/project/process-birth/)
+[![PyPI](https://img.shields.io/pypi/v/process-birth?label=pypi)](https://pypi.org/project/process-birth/)
 [![tests](https://github.com/elfenomenokim/process-birth/actions/workflows/tests.yml/badge.svg)](https://github.com/elfenomenokim/process-birth/actions/workflows/tests.yml)
-[![license](https://img.shields.io/github/license/elfenomenokim/process-birth)](LICENSE)
-
-[설치](#설치) · [빠른-시작](#빠른-시작) · [왜-필요한가](#왜-필요한가) · [레퍼런스](#레퍼런스)
+[![license](https://img.shields.io/github/license/elfenomenokim/process-birth)](https://github.com/elfenomenokim/process-birth/blob/main/LICENSE)
 
 </div>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/elfenomenokim/process-birth/main/docs/demo/dark.gif">
-    <img src="https://raw.githubusercontent.com/elfenomenokim/process-birth/main/docs/demo/light.gif" width="820" alt="저장한 프로세스는 잠시 뒤에도 일치하고, 나중에 시작한 프로세스와 종료된 프로세스, 실패한 관측 둘은 일치하지 않습니다">
+    <img src="https://raw.githubusercontent.com/elfenomenokim/process-birth/main/docs/demo/light.gif" width="820" alt="저장한 프로세스는 잠시 뒤에도 같다고 나옵니다. 그 뒤에 시작한 프로세스, 끝난 프로세스, 두 번 다 읽지 못한 경우는 같지 않다고 나옵니다.">
   </picture>
 </p>
 
-`ps` 한 줄을 해석하는 비용은 최소 3.5µs, 중앙값 3.9µs입니다. 프로세스 1077개의 스냅샷 한 번은 51ms였습니다. 두 값은 `docs/bench/identity.json`에 저장되어 있습니다.
+운영체제는 프로세스 번호를 다시 씁니다. 한 시간 전에 저장한 PID가 지금은 다른 프로그램일 수 있고, `kill`은 그걸 모릅니다. process-birth는 프로세스가 언제 시작했는지를 정수 하나로 읽어서 둘을 구별하게 해 주는 작은 파이썬 모듈입니다.
 
-PID는 신원이 아닙니다. 운영체제가 그 번호를 다시 쓰기 때문에, 저장해 둔 `1234`가 오늘은 편집기였다가 내일은 빌드 작업자가 될 수 있습니다. 이 모듈은 프로세스를 정수 하나로 줄입니다. 그 프로세스가 시작한 UTC 기준 초입니다. 같은 프로세스를 두 번 관측하면 두 값이 같고, PID는 같지만 시작 시각이 다르면 다릅니다.
+이럴 때 씁니다.
 
-파일 하나, 표준 라이브러리만 씁니다. 그래서 원격 번들에 그대로 넣어 바로 실행할 수 있습니다.
+- 저장해 둔 PID에 신호를 보내거나 종료하기 전에 확인할 때
+- 프로세스를 파일에 적어 두고, 내 프로그램이 다시 켜진 뒤에 비교할 때
+- 오래된 PID 파일이 아직 내 프로그램을 가리키는지 볼 때
+
+## 왜 쓰나
+
+- **평범한 정수입니다.** UTC 기준 Unix 시간(초)이라서 JSON에 저장하고 나중에 비교하기 쉽습니다.
+- **확인할 수 없으면 `False`입니다.** 한쪽이라도 읽지 못하면 `same()`은 `False`입니다. 둘 다 실패해도 그렇습니다.
+- **파일 하나입니다.** 파이썬 3.9 이상의 표준 라이브러리만 써서, 서버에 복사해도 됩니다. macOS, Linux, Windows에서 검사합니다.
+
+컴파일된 패키지를 설치할 수 있다면 psutil이 더 많은 일을 합니다. PID 재사용을 스스로 확인하는 `kill()`도 있습니다. [다른 도구 비교](https://github.com/elfenomenokim/process-birth/blob/main/docs/ko/reference.md#다른-도구)를 보세요.
 
 ## 설치
 
 ```sh
-pip install process-birth
+python3 -m venv .venv
+.venv/bin/pip install process-birth
 ```
 
-Python 3.9 이상, 의존성 없음. macOS arm64 · Python 3.12에서 확인했습니다.
+Windows PowerShell에서는 `py -m venv .venv`, `.venv\Scripts\pip install process-birth` 순서로 설치합니다.
 
-## 빠른 시작
+## 처음 쓰기
+
+**1. 아래 내용을 `check.py`로 저장합니다.** 연습용 작업 프로세스 두 개를 띄워 비교합니다.
 
 ```python
+import subprocess
+import sys
+import time
 import process_birth
 
-start = process_birth.epoch("Sat Sep 26 11:54:39 2026", legacy_zone="UTC")
-print(start)                                   # 1790423679
-
-print(process_birth.read(1) is not None)       # True: 이 호스트에 pid 1이 있다
-print(process_birth.same(start, start))        # True
-print(process_birth.same(None, None))          # False: 값이 없는 둘은 절대 같지 않다
+COMMAND = [sys.executable, "-c", "import time; time.sleep(60)"]
+worker = subprocess.Popen(COMMAND)
+saved = process_birth.read(worker.pid)  # PID와 함께 저장해 둘 숫자
+print("same worker:", process_birth.same(saved, process_birth.read(worker.pid)))
+time.sleep(1.1)
+newcomer = subprocess.Popen(COMMAND)  # 같은 PID를 이어받은 프로세스라고 칩니다
+print("newcomer:   ", process_birth.same(saved, process_birth.read(newcomer.pid)))
+worker.kill()
+worker.wait()
+print("after exit: ", process_birth.same(saved, process_birth.read(worker.pid)))
+newcomer.kill()
 ```
 
-저장해 둔 값과 살아 있는 프로세스를 비교하는 것이 이 모듈의 목적입니다.
-
-```python
-import process_birth
-
-saved = 1790423679                  # 창을 열 때 기록한 값
-if process_birth.same(saved, process_birth.read(1234)):
-    print("같은 프로세스가 아직 pid 1234를 쥐고 있다")
-else:
-    print("pid 1234는 사라졌거나 다른 프로세스가 가져갔다")
-```
-
-비교가 여러 번이면 스냅샷을 한 번만 뜹니다.
-
-```python
-import process_birth
-
-rows = process_birth.snapshot()      # {pid: (birth_epoch, parent_pid)}
-for pid, (birth, parent) in rows.items():
-    if birth > 1790423679:
-        print(f"pid {pid} (부모 {parent})가 저장된 프로세스 뒤에 시작했다")
-```
-
-## 왜 필요한가
-
-PID로 프로세스를 감시하는 코드에는 운영체제와의 경쟁이 있습니다. 창의 PID를 읽은 뒤 신호를 보내기 전에 프로세스가 끝나고 그 번호가 다시 쓰일 수 있습니다. 그러면 신호는 관계없는 프로세스에 도착합니다.
-
-세 가지 성질이 흔한 어중간한 해법을 피합니다.
-
-- **문자열이 아니라 정수 하나.** `ps` 출력은 로케일, `LC_ALL`, GNU와 BSD에 따라 다릅니다. 파싱해서 UTC 초 하나로 만들면 비교가 숫자 비교가 되고, 시간대 질문 자체가 사라집니다.
-- **없는 값은 절대 같지 않습니다.** `same(None, None)`은 `False`입니다. 실패한 관측 둘은 모르는 값 둘이지, 같은 프로세스라는 증거가 아닙니다. "둘 다 비었으니 일치"로 처리하는 코드가 사라진 창과 새로 생긴 창을 헷갈리게 만듭니다.
-- **요일을 실제로 검사합니다.** `ps` 한 줄에는 요일 이름이 들어 있습니다. 파서는 그 요일을 실제 날짜와 대조해서 어긋나면 그 줄을 거부합니다. 잘리거나 밀린 출력을 받아들이는 대신 잡아냅니다.
-
-저장된 주소 텍스트(`target_text`)는 일부러 분리해 두었습니다. 터미널 끝점을 가리키는 불투명한 해시 재료이지 신원 값이 아니며, 예전 버전이 기록한 값과 모양이 같게 유지됩니다.
-
-## 레퍼런스
-
-### `epoch(value, *, legacy_zone="local", weekdays=None, parse=None)`
-
-시작 시각의 유닉스 초를 돌려주고, 모르는 값이거나 잘못되었거나 실제 날짜가 아니면 `None`을 돌려줍니다.
-
-| 입력 | 결과 |
-| --- | --- |
-| 양의 `int` | 그대로 |
-| 숫자 문자열 | 정수, 0 이하는 `None` |
-| `Sat Sep 26 11:54:39 2026` | 그 시각의 유닉스 초 |
-| `2026년 9월 26일 토요일 11시 54분 39초` | 같은 시각, 한국어 `ps` 모양 |
-| 요일이 어긋난 줄 | `None` |
-| 그 밖 | `None` |
-
-`legacy_zone`은 `"UTC"` 또는 `"local"`입니다. `ps`에서 읽은 값은 UTC이고, `"local"`은 UTC로 바꾸기 전에 기록된 저장값을 지역 시계로 왕복시키기 위해 남아 있습니다.
-
-### `read(pid, *, weekdays=None, parse=None)`
-
-`LC_ALL=C`, `TZ=UTC`로 `ps -p <pid> -o lstart=`를 실행해 시작 초를 돌려줍니다. 쓸 수 없는 pid이거나 호출이 실패하면 `None`.
-
-### `same(first, second, *, first_zone="local", second_zone="local", weekdays=None, parse=None)`
-
-두 값이 모두 해석되고 초가 같을 때만 참입니다.
-
-### `snapshot(*, weekdays=None, parse=None)`
-
-`ps -axo pid=,ppid=,lstart=` 한 번으로 `{pid: (birth_epoch, parent_pid)}`를 만듭니다. 해석하지 못한 줄은 건너뜁니다.
-
-### `target_text(value, *, weekdays=None, render=None)`
-
-저장된 주소 텍스트를 C/로컬 `ps` 모양(`Sat Sep 26 20:54:39 2026`)으로 렌더링합니다. 숫자 문자열이 아닌 값은 그대로 돌려줍니다. 저장된 텍스트는 불투명한 주소 재료이기 때문입니다. 다른 모양이 필요하면 `render(epoch_seconds)`를 주십시오.
-
-### 다른 `ps` 로케일
-
-```python
-FRENCH = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"]
-
-def parse_french(text):
-    # (년, 월, 일, 요일이름, 시, 분, 초) 또는 None 을 돌려준다
-    ...
-
-process_birth.epoch("sam 26 sept. 2026 11:54:39",
-                    legacy_zone="UTC", weekdays=FRENCH, parse=parse_french)
-```
-
-`weekdays`는 월요일부터 시작하는 이름 일곱 개입니다. `parse`는 내장 형식이 하나도 맞지 않을 때만 불립니다. `(년, 월, 일, 요일_또는_None, 시, 분, 초)`를 돌려주십시오.
-
-### 명령행
+**2. 실행합니다.** Windows에서는 `.venv\Scripts\python check.py`입니다. 이 예제에서는 저장한 프로세스만, 실행 중일 때만 같다고 나옵니다.
 
 ```sh
-python3 process_birth.py snapshot
-python3 process_birth.py read PID
-python3 process_birth.py epoch "Sat Sep 26 11:54:39 2026" UTC
-python3 process_birth.py same A B
-python3 process_birth.py target-text 1790423679
+.venv/bin/python check.py
 ```
 
-값을 모르거나 두 값이 다르면 종료 상태 1입니다.
+```text
+same worker: True
+newcomer:    False
+after exit:  False
+```
 
-## 숫자
+**3. 시작 시각을 저장하고, 종료 전에 확인합니다.** `stop.py`로 저장해 같은 방법으로 실행합니다.
 
-2026-11-19, macOS arm64(M5 Pro), Python 3.12.8에서 쟀습니다. 값은 `docs/bench/identity.json`에 있습니다.
+```python
+import json
+import os
+import signal
+import subprocess
+import sys
+import process_birth
 
-| 항목 | 결과 |
-| --- | --- |
-| C 형식 `ps` 줄에 `epoch()` | 최소 3.46µs, 중앙값 3.92µs (2000회) |
-| 살아 있는 호스트에 `snapshot()` | 1077행, 51ms |
-| `epoch("not a date")`, `read(-1)` | `None`, `None` |
-| `same(None, None)` | `False` |
+worker = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+with open("worker.json", "w") as file:  # 프로세스를 띄울 때 적어 둡니다
+    json.dump({"pid": worker.pid, "born": process_birth.read(worker.pid)}, file)
+with open("worker.json") as file:  # 나중에, 종료하기 전에 읽습니다
+    saved = json.load(file)
+if process_birth.same(saved["born"], process_birth.read(saved["pid"])):
+    os.kill(saved["pid"], signal.SIGTERM)  # Windows에서는 바로 강제 종료됩니다
+    print("stopped", saved["pid"])
+```
 
-## 한계
+## 알아 둘 것
 
-- **시각을 읽는 곳.** macOS, Linux, BSD는 C 로케일·UTC로 `ps -o lstart`를 읽습니다. `ps`가 없는 Linux(최소 컨테이너)는 `/proc/<pid>/stat`의 22번 필드를 procps와 같은 계산으로 읽어서, 두 경로가 같은 초를 냅니다. Windows의 `read()`는 GetProcessTimes의 생성 시각을 씁니다. Windows에서 `snapshot()`은 `OSError`를 냅니다.
-- **1초 해상도.** 같은 초에 시작한 두 프로세스는 구별하지 못합니다. `ps`가 알려 주는 해상도가 그렇습니다.
-- **권한 검사가 없습니다.** 프로세스를 볼 수 있는 사람은 시작 시각도 볼 수 있습니다. 인증 수단이 아닙니다.
-- **요일 대조는 실제 달력 날짜를 전제합니다.** 요일을 지어낸 `ps` 출력은 의도적으로 거부됩니다.
-- **검증.** 테스트는 macOS, Ubuntu, Windows에서 통과합니다. Ubuntu 24.04에서는 살아 있는 프로세스 222개 모두 `/proc` 경로와 `ps`가 같은 값을 냈습니다. 시간 측정은 macOS의 `ps`만 했습니다.
-- **서머타임 겹침.** 가을에 반복되는 현지 시각을 `epoch(text, legacy_zone="local")`로 바꾸면 두 시각 중 하나를 고릅니다. 실제 프로세스 읽기에는 영향이 없습니다. `read()`와 `snapshot()`은 항상 `ps`에 UTC로 묻습니다.
+- `None`이나 `False`가 종료의 증거는 아닙니다. 읽지 못했을 수도 있으니, 그것만 보고 저장한 기록을 지우지 마세요.
+- 시작 시각은 초 단위입니다. 같은 초에 시작한 두 프로세스는 값이 같습니다.
+- 확인과 종료는 두 단계라 아주 짧은 틈이 남습니다. Linux에서는 `os.pidfd_open`을 먼저 열고 확인한 뒤, 그것으로 신호를 보내세요.
+- macOS와 Linux에서는 끝난 프로세스도 부모 프로세스가 회수하기 전까지 읽힙니다.
+- Linux에서 시스템 시각을 바꾸면, 실행 중인 같은 프로세스가 다르게 보일 수 있습니다.
 
-## 자주 묻는 질문
+모든 함수와 입력 형식, 한계는 [참고 문서](https://github.com/elfenomenokim/process-birth/blob/main/docs/ko/reference.md)에 있습니다.
 
-**왜 타임스탬프 문자열이 아니라 UTC 초입니까?** 문자열 비교는 로케일, 공백, 시간대에 좌우됩니다. 정수 하나로 파싱하면 시간대 질문이 사라지고, 같은 방식으로 렌더링되었다는 이유만으로 오래된 값이 같아 보이는 일도 없습니다.
+[변경 기록](https://github.com/elfenomenokim/process-birth/blob/main/CHANGELOG.md) · [기여하기](https://github.com/elfenomenokim/process-birth/blob/main/CONTRIBUTING.md) · [보안](https://github.com/elfenomenokim/process-birth/blob/main/SECURITY.md) · [문제 알리기](https://github.com/elfenomenokim/process-birth/issues/new/choose)
 
-**`same(None, None)`이 왜 거짓입니까?** 실패한 관측 둘은 모르는 값 둘입니다. 둘을 일치로 처리하는 것이 같은 자리의 죽은 창과 새 창을 헷갈리게 만듭니다.
+---
 
-**`target_text`는 신원입니까?** 아닙니다. 저장된 값의 모양을 유지해야 하는 불투명한 주소 재료입니다. 신원에는 `epoch()`와 `same()`을 쓰십시오.
+엉뚱한 프로세스를 종료하지 않게 해 줬다면 [별](https://github.com/elfenomenokim/process-birth) 하나가 다른 사람이 찾는 데 도움이 됩니다.
 
-## 기여
-
-버그 보고와 패치를 환영합니다. 동작 변경에 필요한 픽스처는 [CONTRIBUTING.md](CONTRIBUTING.md)에 있습니다.
-
-## 라이선스
-
-MIT, [LICENSE](LICENSE).
+[MIT 라이선스](https://github.com/elfenomenokim/process-birth/blob/main/LICENSE)

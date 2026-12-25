@@ -101,8 +101,21 @@ def test_read_rejects_bools_and_bad_values():
 def test_read_of_a_finished_process_is_none():
     child = subprocess.Popen([sys.executable, "-c", "pass"])
     child.wait()
-    del child  # releases the Windows process handle so the PID is really gone
+    # On Windows the Popen object still holds a handle to the exited process.
+    assert pb.read(child.pid) is None
     assert pb.read(2_147_483_000) is None
+
+
+def test_cli_refuses_a_mistyped_command_instead_of_printing_a_number():
+    def run(*args):
+        return subprocess.run([sys.executable, pb.__file__, *args], capture_output=True, text=True)
+
+    for args in ((), ("reed", "123"), ("read",), ("same", "1"), ("epoch", "1", "PST")):
+        result = run(*args)
+        assert (result.returncode, result.stdout) == (2, ""), args
+        assert "usage:" in result.stderr and "Traceback" not in result.stderr
+    assert run("read", str(os.getpid())).stdout.strip() == str(pb.read(os.getpid()))
+    assert run("same", "5", "5").returncode == 0
 
 
 def test_child_started_later_is_not_the_same_process():
